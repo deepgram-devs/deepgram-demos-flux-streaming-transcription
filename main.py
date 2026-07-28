@@ -7,7 +7,6 @@ load_dotenv()
 
 from deepgram import AsyncDeepgramClient
 from deepgram.core.events import EventType
-from deepgram.extensions.types.sockets import ListenV2SocketClientResponse
 
 # URL for the realtime streaming audio to transcribe
 STREAM_URL = "http://stream.live.vc.bbcmedia.co.uk/bbc_world_service"
@@ -46,23 +45,24 @@ async def main():
         ) as connection:
 
             # Define message handler function
-            def on_message(message: ListenV2SocketClientResponse) -> None:
-                msg_type = getattr(message, "type", "Unknown")
-
-                # Show transcription results
-                if hasattr(message, 'transcript') and message.transcript:
-                    print(f"🎤 {message.transcript}")
-
-                    # Show word-level confidence with color coding
-                    if hasattr(message, 'words') and message.words:
-                        colored_words = []
-                        for word in message.words:
-                            color = get_confidence_color(word.confidence)
-                            colored_words.append(f"{color}{word.word}({word.confidence:.2f}){Colors.RESET}")
-                        words_info = " | ".join(colored_words)
-                        print(f"   📝 {words_info}")
-                elif msg_type == "Connected":
+            def on_message(message: dict) -> None:
+                if message.get("type") == "Connected":
                     print(f"✅ Connected to Deepgram Flux - Ready for audio!")
+                    return
+
+                transcript = message.get("transcript")
+                if not transcript:
+                    return
+
+                print(f"🎤 {transcript}")
+
+                # Show word-level confidence with color coding
+                colored_words = [
+                    f"{get_confidence_color(w.get('confidence', 0))}{w.get('word', '')}({w.get('confidence', 0):.2f}){Colors.RESET}"
+                    for w in message.get("words", [])
+                ]
+                if colored_words:
+                    print(f"   📝 {' | '.join(colored_words)}")
 
             # Set up event handlers
             connection.on(EventType.OPEN, lambda _: print("Connection opened"))
@@ -103,7 +103,7 @@ async def main():
                         break
 
                     # Send converted linear16 PCM data to Flux
-                    await connection._send(chunk)
+                    await connection.send_media(chunk)
 
                 await process.wait()
 
