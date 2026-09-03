@@ -4,7 +4,7 @@ A real-time streaming transcription demo using Deepgram's Flux model. This demo 
 
 ## Getting an API Key
 
-🔑 To access the Deepgram API you will need a [free Deepgram API Key](https://console.deepgram.com/signup?jump=keys).
+🔑 To access the Deepgram API you will need a [4350abb713681f5177c8d9845ce457ef127198a3](https://console.deepgram.com/signup?jump=keys).
 
 ## Getting Started
 
